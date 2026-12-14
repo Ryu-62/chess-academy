@@ -1,0 +1,43 @@
+{
+  "name": "chess-academy",
+  "version": "0.3.0",
+  "license": "GPL-3.0-only",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src tests",
+    "test": "vitest run tests/domain.test.ts",
+    "test:e2e": "playwright test",
+    "check:content": "vitest run tests/content.test.ts",
+    "predev": "node scripts/engine.mjs",
+    "prebuild": "node scripts/engine.mjs",
+    "postbuild": "node scripts/offline.mjs"
+  },
+  "dependencies": {
+    "chess.js": "1.4.0",
+    "dexie": "4.4.7",
+    "dexie-react-hooks": "4.4.0",
+    "lucide-react": "1.88.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-router-dom": "7.18.7",
+    "stockfish": "19.0.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@playwright/test": "1.65.2",
+    "@types/node": "26.6.11",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "eslint": "10.16.0",
+    "fake-indexeddb": "6.2.9",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.74.0",
+    "vite": "8.4.1",
+    "vitest": "5.1.2"
+  }
+}
