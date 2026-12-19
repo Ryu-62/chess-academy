@@ -4,14 +4,14 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import {
   ArrowLeft,
   ArrowRight,
-  BookOpen,
+
   Check,
   ChevronLeft,
   ChevronRight,
   RotateCcw,
   Repeat2,
   Lightbulb,
-  Target,
+
 } from 'lucide-react'
 import { chapters, lessons, type Lesson } from './content/lessons'
 import { cases } from './content/cases'
@@ -22,7 +22,7 @@ import { assessment } from './content/assessment'
 import { Seminar } from './Seminar'
 import { accepts } from './content/seminars'
 import { StudyGuide } from './StudyGuide'
-import { Board } from './Board'
+import { Board, names } from './Board'
 import { changeProgress, db, recordAnswer, fresh } from './db'
 import { position, score } from './domain'
 export function lessonReview(l: Lesson) {
@@ -150,7 +150,9 @@ function LessonView({ l, drill }: { l: Lesson; drill: boolean }) {
     [msg, setMsg] = useState(''),
     [drillMove, setDrillMove] = useState(l.line[0]),
     [drillDone, setDrillDone] = useState(false),
-    [mark, setMark] = useState(false),
+    [mark, setMark] = useState(true),
+    [running, setRunning] = useState(false),
+    [experienced, setExperienced] = useState(false),
     [free, setFree] = useState(false),
     [sandbox, setSandbox] = useState<string[]>([])
   useEffect(() => {
@@ -184,6 +186,14 @@ function LessonView({ l, drill }: { l: Lesson; drill: boolean }) {
       if (!document.hidden) flush()
     }
   }, [l.id])
+  useEffect(() => {
+    if (!running) return
+    const timer = window.setTimeout(() => {
+      setPly(ply + 1)
+      if (ply + 1 >= l.line.length) setRunning(false)
+    }, 2200)
+    return () => window.clearTimeout(timer)
+  }, [running, ply, l.line.length])
   if (!stored) return <p>教材を読み込み中…</p>
   const p = stored,
     step = drill ? 1 : p.step,
@@ -205,6 +215,11 @@ function LessonView({ l, drill }: { l: Lesson; drill: boolean }) {
           : []
         : l.line.slice(0, ply),
   )
+  const moves = position(l.fen, l.line).history({verbose:true})
+  const first = moves[0]
+  const demo = moves[Math.max(0, ply - 1)]
+  const guide = step === 0 && !free && mark ? moves[ply] : undefined
+  const beginner = l.id === 1 && !experienced
   const stage = [
     '講義と盤面例',
     '指し手演習',
@@ -219,6 +234,8 @@ function LessonView({ l, drill }: { l: Lesson; drill: boolean }) {
   }
   function next(n: number) {
     setMsg('')
+    window.scrollTo(0,0)
+    setRunning(false)
     setFree(false)
     setPly(0)
     sessionStorage.setItem('academy-step-' + l.id, p.step + ':' + n)
@@ -231,6 +248,7 @@ function LessonView({ l, drill }: { l: Lesson; drill: boolean }) {
       setSandbox([...sandbox, san])
       return
     }
+    const tried = position(l.fen,[san]).history({verbose:true})[0]
     const ok = accepts(
       l.fen,
       san,
@@ -256,7 +274,10 @@ function LessonView({ l, drill }: { l: Lesson; drill: boolean }) {
         ? san !== l.line[0]
           ? san + ' も正解です。王手を受けた側に合法手が残っていません。'
           : '正解。' + l.why
-        : san + ' は合法手です。課題の条件をもう一度確認しましょう。',
+        : san + ' は合法手です。' + (tried.from !== first.from
+          ? '今回は ' + first.from + ' の' + names[first.piece] + 'を使ってみましょう。'
+          : tried.to !== first.to ? '駒は合っています。' + (l.id === 1 ? '今の手は1マス。初めて動かすポーンは前が空いていれば2マス進めます。' : '今回は ' + first.to + ' を目指しましょう。')
+          : '昇格先は' + names[first.promotion!] + 'を選びましょう。'),
     )
     if (ok) {
       setDrillDone(true)
@@ -299,19 +320,14 @@ function LessonView({ l, drill }: { l: Lesson; drill: boolean }) {
   const doneBoard = drill ? drillDone : p.board
   return (
     <>
-      <Link className="back" to={drill ? '/drills' : '/lessons'}>
-        <ArrowLeft size={15} /> {drill ? '演習一覧' : '講義一覧'}
-      </Link>
-      <div className="pageHead">
-        <div>
-          <p className="eyebrow">
-            LESSON {number(l.id)}　/　第{l.chapter + 1}章 {chapters[l.chapter]}
-          </p>
-          <h1>{l.title}</h1>
-          <p>{l.goal}</p>
-        </div>
-      </div>
-      {!drill && <p className="note">修了には基本演習・応用実習・確認問題の全問回答と80%以上の得点が必要です。解説盤の追加演習は任意です。</p>}
+      <header className="classHead">
+        <Link className="back" to={(drill ? '/drills' : '/lessons') + '?chapter=' + (l.chapter+1)}>
+          <ArrowLeft size={15} /> {drill ? '演習一覧' : '講義一覧'}
+        </Link>
+        <span>第{l.chapter+1}章 {chapters[l.chapter]}　／　第{l.id}講・全48講</span>
+        <h1>{l.title}</h1>
+        <Link to="/">ホーム</Link>
+      </header>
       {!drill && (
         <div className="steps">
           {[0, 1, 4, 2, 3].map((i, order) => (
@@ -320,6 +336,7 @@ function LessonView({ l, drill }: { l: Lesson; drill: boolean }) {
                 order > [0, 1, 4, 2, 3].indexOf(p.step) &&
                 !(p.complete && !p.manual)
               }
+              aria-current={step === i ? 'step' : undefined}
               className={step === i ? 'active' : ''}
               onClick={() => next(i)}
               key={i}
@@ -337,15 +354,8 @@ function LessonView({ l, drill }: { l: Lesson; drill: boolean }) {
             <Board
               game={step === 2 && finalBoard ? position(finalBoard.fen) : board}
               flipped={flipped}
-              highlight={
-                step === 0 && !free && mark && ply < l.line.length
-                  ? [
-                      position(l.fen, l.line.slice(0, ply + 1))
-                        .history({ verbose: true })
-                        .at(-1)!.to,
-                    ]
-                  : []
-              }
+              arrow={guide ? [guide.from,guide.to] : step===1 && !doneBoard && (hint>=3 || (beginner && !drill)) ? [first.from,first.to] : undefined}
+              highlight={guide ? [guide.from] : step===1 && !doneBoard && hint>=2 ? [first.from] : []}
               onMove={
                 step === 2 && finalBoard
                   ? async (san) => {
@@ -409,7 +419,7 @@ function LessonView({ l, drill }: { l: Lesson; drill: boolean }) {
                   <button
                     aria-label="前の手"
                     disabled={!ply}
-                    onClick={() => setPly(ply - 1)}
+                    onClick={() => {setRunning(false);setPly(ply - 1)}}
                   >
                     <ChevronLeft />
                   </button>
@@ -419,7 +429,7 @@ function LessonView({ l, drill }: { l: Lesson; drill: boolean }) {
                   <button
                     aria-label="次の手"
                     disabled={ply === l.line.length}
-                    onClick={() => setPly(ply + 1)}
+                    onClick={() => {setRunning(false);setPly(ply + 1)}}
                   >
                     <ChevronRight />
                   </button>
@@ -427,12 +437,13 @@ function LessonView({ l, drill }: { l: Lesson; drill: boolean }) {
               )}
               {step === 0 && !free && (
                 <button aria-pressed={mark} onClick={() => setMark(!mark)}>
-                  例の移動先を表示
+                  矢印
                 </button>
               )}
               {step === 0 && (
                 <button
                   onClick={() => {
+                    setRunning(false)
                     setSandbox(l.line.slice(0, ply))
                     setFree(!free)
                   }}
@@ -465,32 +476,39 @@ function LessonView({ l, drill }: { l: Lesson; drill: boolean }) {
             )}
           </section>
           <section className="panel lessonText">
-            <p className="eyebrow">{l.concept}</p>
-            <h2>{stage[step]}</h2>
+            {step !== 0 && <p className="eyebrow">{stage[step]}　／　{l.concept}</p>}
             {step === 0 && (
               <>
-                <h3>
-                  <BookOpen /> 要点
-                </h3>
-                <p>{l.body}</p>
-                <h3>{cases[l.id - 1].title}</h3>
-                <p>{cases[l.id - 1].body}</p>
-                <h3>
-                  <Target /> 盤上で確かめる
-                </h3>
-                <p>{l.practice}</p>
-                <p className="note">
-                  盤の矢印で例を進め、自由に指して別の応手を試せます。
-                </p>
-                <button className="primary" onClick={() => next(1)}>
-                  演習へ進む <ArrowRight />
-                </button>
+                <p className="eyebrow">{free ? '自由練習' : ply ? '実演　' + ply + ' / ' + moves.length : '今日の目標'}</p>
+                <h2>{free ? '自分の手を試す' : ply ? (demo.color==='w'?'白':'黒')+'の'+names[demo.piece]+'　'+demo.from+' → '+demo.to : l.goal}</h2>
+                {free ? <p>駒を選んでから行き先を押します。「例に戻る」で実演に戻れます。</p> : <>
+                  {!ply && l.id===1 && <div className="experience">
+                    <button aria-pressed={!experienced} onClick={()=>setExperienced(false)}>チェスは初めて</button>
+                    <button aria-pressed={experienced} onClick={()=>setExperienced(true)}>経験あり</button>
+                  </div>}
+                  <p className="explain">{!ply ? beginner ? '白と黒が交互に一手ずつ指します。相手の王を攻撃して、逃げる手も守る手もなくせば勝ちです。まず白の前列の小さな駒「ポーン」を動かしてみましょう。' : l.body
+                    : ply===1 ? l.why : l.id===1 ? '黒もポーンを2マス進めました。向かい合った2枚は正面の駒を取れません。次はあなたが白の一手目を試しましょう。'
+                    : (demo.captured ? names[demo.captured]+'を取りました。' : '') + (board.isCheckmate() ? '王手から逃れる手がなく、詰みです。' : board.inCheck() ? '王手です。相手は王を守る必要があります。' : (board.turn()==='w'?'白':'黒')+'の手番になりました。') + (ply===moves.length ? l.practice : '次に動く駒を確かめましょう。')}</p>
+                  {!ply && <p className="cue">{beginner ? '下の e 列を手前から2段目までたどると e2 です。' : 'まず'+(first.color==='w'?'白':'黒')+'の'+names[first.piece]+'に注目。'} {first.from} → {first.to}{first.promotion && '（'+names[first.promotion]+'に昇格）'}</p>}
+                  <div className="lessonActions">
+                    <button className={!ply?'primary':''} onClick={()=>{
+                      if(ply===moves.length)setPly(0)
+                      setRunning(!running)
+                    }}>{running?'一時停止':ply===moves.length?'もう一度見る':ply?'続きを再生':'実演を見る'}</button>
+                    <button className={ply?'primary':''} onClick={()=>next(1)}>演習へ進む <ArrowRight /></button>
+                  </div>
+                </>}
+                <details><summary>詳しい解説と練習のコツ</summary>
+                  <p>{l.body}</p><h3>{cases[l.id-1].title}</h3><p>{cases[l.id-1].body}</p><p>{l.practice}</p>
+                </details>
+                <details><summary>修了条件</summary><p>基本演習と応用実習を終え、確認問題にすべて回答して80%以上を取りましょう。追加演習は任意です。</p></details>
               </>
             )}
             {step === 1 && (
               <>
                 <h3>{l.task}</h3>
-                <p>駒を選び、移動先を選んでください。</p>
+                {!doneBoard && <><p>駒を選び、移動先を選んでください。</p>
+                <p className="cue">{board.turn()==='w'?'白':'黒'}の番です。{beginner && !drill ? '① e2 の白ポーンを押す　② e4 を押す' : 'ドラッグでも動かせます。'}</p></>}
                 {!doneBoard && (
                   <button onClick={() => setHint(Math.min(4, hint + 1))}>
                     <Lightbulb /> ヒント {hint}/4
@@ -499,7 +517,7 @@ function LessonView({ l, drill }: { l: Lesson; drill: boolean }) {
                 {hint > 0 && (
                   <p className="note">
                     {hint === 1
-                      ? '相手の王への利きと、課題に指定された目的を確認しよう。'
+                      ? '今回使う駒は' + names[first.piece] + 'です。'
                       : hint === 4
                         ? l.line[0] + '。' + l.why
                         : hint === 2
@@ -538,7 +556,7 @@ function LessonView({ l, drill }: { l: Lesson; drill: boolean }) {
                   {idx} / {quiz.length + 1} 問回答済み
                 </p>
                 {finalBoard ? (
-                  <h3>{finalBoard.prompt}</h3>
+                  <><h3>{finalBoard.prompt}</h3><p className="cue">盤上で回答します。{position(finalBoard.fen).turn()==='w'?'白':'黒'}の駒を動かしてください。</p></>
                 ) : question ? (
                   <>
                     <h3>{question.question}</h3>
@@ -593,7 +611,7 @@ function LessonView({ l, drill }: { l: Lesson; drill: boolean }) {
             {step === 3 && (
               <>
                 <h3>講義を修了しました</h3>
-                <p>{l.goal}</p>
+                <p>{l.why}</p>{l.id<48 && <p className="cue">次は「{lessons[l.id].title}」です。</p>}
                 <p>
                   理解度確認 {score(p.answers)}%　／　実習課題：{l.practice}
                 </p>
@@ -618,7 +636,7 @@ function LessonView({ l, drill }: { l: Lesson; drill: boolean }) {
       )}
       {step === 0 && (
         <>
-          <Seminar p={p} />
+          <h2>もっと練習する（任意）</h2><Seminar p={p} />
           {[16, 17].includes(l.id) && (
             <div className="panel">
               <h2>CPUで追い込みから練習する</h2>

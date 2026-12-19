@@ -4,7 +4,7 @@ export const symbols = {
   w: { p: '♙', n: '♘', b: '♗', r: '♖', q: '♕', k: '♔' },
   b: { p: '♟', n: '♞', b: '♝', r: '♜', q: '♛', k: '♚' },
 }
-const names = {
+export const names = {
   p: 'ポーン',
   n: 'ナイト',
   b: 'ビショップ',

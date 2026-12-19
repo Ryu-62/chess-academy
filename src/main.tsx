@@ -115,7 +115,7 @@ function Home() {
       <header className="pageHead homeTitle">
         <div>
           <h1>学習ホーム</h1>
-          <p>講義で学び、盤上で確かめる。</p>
+          <p>{done || recent ? "前回の記録から、今日の一手へ。" : "CHESS ACADEMY へようこそ。まず実演を見て、同じ一手を試しましょう。"}</p>
         </div>
         <Link to="/history" className="textLink">
           <BarChart3 size={16} /> 学習記録 <ChevronRight size={14} />
@@ -154,8 +154,8 @@ function Home() {
             {done === 48
               ? '第1講を読み返す'
               : recent
-                ? '講義を再開する'
-                : '講義を始める'}{' '}
+                ? '前回の続きから学ぶ'
+                : done ? "次の講義を始める" : "最初の講義を始める"}{' '}
             <ArrowRight size={16} />
           </Link>
         </div>
@@ -310,7 +310,7 @@ function App() {
             : route.pathname.startsWith(l.path),
         )?.name ?? '設定')
   return (
-    <div className="shell">
+    <div className={route.pathname.startsWith("/lesson/") || route.pathname.startsWith("/drill/") ? "shell classroom" : "shell"}>
       <a className="skip" href="#content">
         本文へ
       </a>

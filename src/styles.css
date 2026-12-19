@@ -998,3 +998,37 @@ summary {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+.classHead, .experience, .lessonActions {display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.classHead {font-size:13px;color:var(--muted);margin-bottom:14px}
+.classHead .back {margin:0}
+.classHead h1 {font-size:20px;color:var(--fg);margin:0 auto 0 0}
+.classHead a {color:var(--accent)}
+.classroom .content {max-width:1260px;padding-top:15px}
+.classroom .steps {margin-bottom:14px}
+.classroom .steps button {flex:1;white-space:nowrap}
+.classroom .steps .active {opacity:1;border-bottom:3px solid var(--accent)}
+.lessonText h2 {font-size:23px;line-height:1.5;margin:6px 0 14px}
+.lessonText .explain {font-size:16px;color:var(--fg);line-height:1.85}
+.lessonText .cue,.panel .cue {border-left:3px solid var(--accent);padding:10px 14px;background:var(--tint);color:var(--fg)}
+.lessonActions {margin:16px 0}
+.lessonActions button {min-height:44px}
+.experience [aria-pressed=true],.toolbar [aria-pressed=true] {background:var(--tint);color:var(--accent);border-color:var(--accent)}
+.lessonText details {padding:10px 0;border-top:1px solid var(--line);color:var(--muted)}
+.lessonText summary {cursor:pointer}
+.classroom .workbench {margin-bottom:36px}
+.classroom .boardPanel .toolbar {gap:5px;flex-wrap:wrap}
+.classroom .toolbar button {padding:6px 9px}
+@media(min-width:761px){
+ .classroom {grid-template-columns:1fr}
+ .classroom .sidebar,.classroom .topline {display:none}
+ .classroom .workbench {grid-template-columns:min(47%,max(340px,calc(100dvh - 216px))) minmax(0,1fr);gap:clamp(16px,3vw,44px)}
+ .classroom .boardPanel {position:sticky;top:12px}
+ .classroom .lessonText {padding:clamp(16px,2vw,28px)}
+}
+@media(max-width:760px){
+ .classHead h1 {order:4;width:100%;font-size:17px}
+ .classroom .steps {flex-wrap:nowrap;overflow:auto}
+ .classroom .steps button {padding:6px;font-size:12px}
+ .classroom .boardPanel {width:min(100%,48dvh);margin:auto}
+}
