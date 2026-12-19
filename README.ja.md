@@ -71,3 +71,5 @@ npm run test:e2e -- --workers=1
 ## プロジェクトのライセンス
 
 本プロジェクト独自のコードと教材には [GNU GPL バージョン3のみ](LICENSE) を適用します。第三者のライブラリや素材にはそれぞれのライセンスが適用されます。
+
+Windows 0.4.0 は起動時に GitHub Releases で更新を確認します。[初回の導入と通信を止める方法](docs/WINDOWS_BUILD.md)

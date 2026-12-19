@@ -70,3 +70,5 @@ The rules engine handles repetition and move-count claims on positions already r
 ## License
 
 Original code and course materials are licensed under the [GNU General Public License version 3 only](LICENSE). Third-party components retain their respective licenses.
+
+Windows 0.4.0 checks GitHub Releases at startup. Use --offline to skip checks. See [update details](docs/WINDOWS_BUILD.md).

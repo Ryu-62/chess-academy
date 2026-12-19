@@ -19,7 +19,7 @@ def digest(path):
 
 def stage_app(target):
     target.mkdir(parents=True)
-    for name in ("main.cjs", "package.json"):
+    for name in ("main.cjs", "package.json", "updates.cjs", "update.pub"):
         shutil.copyfile(ROOT / "desktop" / name, target / name)
 
     # Git ignores do not control what a local build can copy into an installer.
@@ -44,6 +44,7 @@ def stage_app(target):
     index.write_text(re.sub(r'<link rel="manifest"[^>]*>', '', index.read_text(encoding="utf-8")), encoding="utf-8")
     licenses = target / "dist/licenses"
     licenses.mkdir()
+    shutil.copyfile(ROOT / "LICENSE", licenses / "ChessAcademy.txt")
     for folder, metadata in json.loads((ROOT / "package-lock.json").read_text())["packages"].items():
         if not folder or metadata.get("dev"):
             continue
@@ -77,6 +78,9 @@ def build(args):
         raise SystemExit("Electron Windows x64 archive checksum mismatch")
     out = args.output.resolve()
     out.mkdir(parents=True, exist_ok=True)
+    version = json.loads((ROOT / "desktop/package.json").read_text())["version"]
+    if not re.fullmatch(r"[0-9]{1,4}\.[0-9]{1,4}\.[0-9]{1,4}", version):
+        raise ValueError("Invalid release version")
     exe = out / "ChessAcademy-Setup-x64.exe"
     with tempfile.TemporaryDirectory() as temp:
         stage = Path(temp) / "windows"
@@ -96,7 +100,7 @@ def build(args):
             name = str(p.relative_to(stage)).replace("/", "\\")
             lines.append(('RMDir' if p.is_dir() else 'Delete')+' "$INSTDIR\\'+name+'"')
         remove.write_text("\n".join(lines), encoding="utf-8")
-        subprocess.run([args.makensis, "-V2", *options, f"-DSTAGE={stage}", f"-DREMOVE_LIST={remove}", f"-DOUTPUT={exe}", str(ROOT / "desktop/installer.nsi")], check=True)
+        subprocess.run([args.makensis, "-V2", f"-DVERSION={version}", *options, f"-DSTAGE={stage}", f"-DREMOVE_LIST={remove}", f"-DOUTPUT={exe}", str(ROOT / "desktop/installer.nsi")], check=True)
     (out / "SHA256SUMS.txt").write_text(digest(exe)+"  "+exe.name+"\n",encoding="ascii")
 
 if __name__ == "__main__":

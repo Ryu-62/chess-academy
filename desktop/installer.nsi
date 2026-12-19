@@ -3,13 +3,13 @@ Unicode true
 !include "x64.nsh"
 Name "CHESS ACADEMY"
 OutFile "${OUTPUT}"
-InstallDir "$LOCALAPPDATA\Programs\ChessAcademy"
+InstallDir "$LOCALAPPDATA\Programs\ChessAcademy\app-${VERSION}"
 RequestExecutionLevel user
 CRCCheck force
 SetCompressor zlib
-VIProductVersion "0.3.0.0"
+VIProductVersion "${VERSION}.0"
 VIAddVersionKey "ProductName" "Chess Academy"
-VIAddVersionKey "FileVersion" "0.3.0"
+VIAddVersionKey "FileVersion" "${VERSION}"
 VIAddVersionKey "FileDescription" "Chess Academy offline installer (Windows x64)"
 VIAddVersionKey "LegalCopyright" "CHESS ACADEMY contributors"
 !insertmacro MUI_PAGE_INSTFILES
@@ -44,18 +44,32 @@ Section
   SetOutPath "$INSTDIR"
   File /r "${STAGE}/*"
  !endif
+ IfErrors failed
+ IfFileExists "$INSTDIR\ChessAcademy.exe" 0 failed
+ IfFileExists "$INSTDIR\resources\app\updates.cjs" 0 failed
+ IfFileExists "$INSTDIR\resources\app\dist\index.html" 0 failed
  WriteUninstaller "$INSTDIR\Uninstall.exe"
+ IfErrors failed
  CreateShortcut "$SMPROGRAMS\Chess Academy.lnk" "$INSTDIR\ChessAcademy.exe"
  CreateShortcut "$DESKTOP\Chess Academy.lnk" "$INSTDIR\ChessAcademy.exe"
+ IfErrors failed
  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ChessAcademy" "DisplayName" "Chess Academy"
- WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ChessAcademy" "DisplayVersion" "0.3.0"
+ WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ChessAcademy" "DisplayVersion" "${VERSION}"
  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ChessAcademy" "UninstallString" '"$INSTDIR\Uninstall.exe"'
+ Goto done
+ failed:
+ SetErrorLevel 2
+ Abort
+ done:
 SectionEnd
 Section "Uninstall"
  SetShellVarContext current
+ ReadRegStr $0 HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ChessAcademy" "DisplayVersion"
+ StrCmp $0 "${VERSION}" 0 files
  Delete "$DESKTOP\Chess Academy.lnk"
  Delete "$SMPROGRAMS\Chess Academy.lnk"
  DeleteRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ChessAcademy"
+ files:
  !include "${REMOVE_LIST}"
  Delete "$INSTDIR\Uninstall.exe"
  RMDir "$INSTDIR"

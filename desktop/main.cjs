@@ -62,6 +62,7 @@ async function open(){
  })
  wc.on('did-fail-load',(_e,code,message,url,main)=>{if(main&&code!==-3){log('Load failed '+code+' '+url);dialog.showErrorBox('画面を開けません',message+'\nログ: '+logPath)}})
  await wc.loadURL(site+'/')
+ if(process.platform==="win32" && app.isPackaged && !testId && !app.commandLine.hasSwitch("offline")) void require("./updates.cjs").check(app,win,log)
 }
 if(!app.requestSingleInstanceLock())app.quit()
 else{

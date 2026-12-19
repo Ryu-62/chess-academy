@@ -25,3 +25,9 @@ GitHubで利用できる場合は **Security → Advisories → Report a vulnera
 Windows版は `%APPDATA%\ChessAcademy` に記録を保存し、アンインストール後も保持します。ブラウザ版はブラウザのプロファイルに保存します。JSONは平文で、ノートや棋譜の対局者名・大会名・開催地を含む場合があります。ソースツリーの外で管理し、復元する前に現在の記録を書き出してください。
 
 Web版の `public/` に置いたファイルや、クライアントから参照した `VITE_` 環境変数は閲覧者に見えます。配布前にクリーンな環境でビルドし、同梱ファイルを確認してください。
+
+## Windows updates / Windows の更新
+
+Starting with 0.4.0, the packaged Windows main process contacts GitHub Releases and its asset hosts on startup. GitHub can see request metadata including your IP address. No learning records are sent. Use --offline to skip checks. Updates require an Ed25519 signature over version, size and SHA-256, verified against the bundled public key. See [Windows notes](docs/WINDOWS_BUILD.md).
+
+Windows 0.4.0 以降は起動時に GitHub Releases に接続します。接続先には IP アドレスなどが伝わります。学習内容や棋譜は送信しません。更新を確認せずに起動するには --offline を指定してください。
