@@ -121,6 +121,11 @@ test('全章の講義と章末試験を受講', async ({ page }) => {
     await expect(
       page.getByRole('heading', { level: 1, name: l.title, exact: true }),
     ).toBeVisible()
+    await expect(page.locator('.lessonText .explain')).not.toBeEmpty()
+    for (const san of l.line) {
+      await page.getByLabel('次の手', { exact: true }).click()
+      await expect(page.locator('.boardPanel .notation')).toContainText(san)
+    }
     await page.getByRole('button', { name: '演習へ進む' }).click()
     await expect(
       page.getByText('駒を選び、移動先を選んでください。'),
@@ -247,9 +252,33 @@ test('教材解説と不正バックアップでの記録保全', async ({ page 
   await page.getByRole('button', { name: '解説を読む' }).click()
   await expect(page.getByRole('status')).toContainText('20 手')
   await page.goto('/settings')
-  page.once('dialog',d=>d.accept())
-    await page.locator('input[type=file]').setInputFiles({name:'legacy.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({version:1,games:[],review:[],attempts:[],progress:[{id:1,step:3,board:false,complete:true,manual:true,answers:[],seconds:0,updated:1,version:1}]}))})
-    await expect(page.getByText('復元しました。')).toBeVisible()
+  page.once('dialog', (d) => d.accept())
+  await page.locator('input[type=file]').setInputFiles({
+    name: 'legacy.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(
+      JSON.stringify({
+        version: 1,
+        games: [],
+        review: [],
+        attempts: [],
+        progress: [
+          {
+            id: 1,
+            step: 3,
+            board: false,
+            complete: true,
+            manual: true,
+            answers: [],
+            seconds: 0,
+            updated: 1,
+            version: 1,
+          },
+        ],
+      }),
+    ),
+  })
+  await expect(page.getByText('復元しました。')).toBeVisible()
   page.once('dialog', (d) => d.accept())
   await page.locator('input[type=file]').setInputFiles({
     name: 'invalid.json',
@@ -335,21 +364,19 @@ test('旧版の途中データから不合格・別局面で再試験', async ({
   }
   await page.goto('/settings')
   page.once('dialog', (d) => d.accept())
-  await page
-    .locator('input[type=file]')
-    .setInputFiles({
-      name: 'v1.json',
-      mimeType: 'application/json',
-      buffer: Buffer.from(
-        JSON.stringify({
-          version: 1,
-          progress: [progress],
-          games: [],
-          attempts: [],
-          review: [],
-        }),
-      ),
-    })
+  await page.locator('input[type=file]').setInputFiles({
+    name: 'v1.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(
+      JSON.stringify({
+        version: 1,
+        progress: [progress],
+        games: [],
+        attempts: [],
+        review: [],
+      }),
+    ),
+  })
   await expect(page.getByText('復元しました。')).toBeVisible()
   await page.goto('/lesson/6')
   await expect(
@@ -375,4 +402,42 @@ test('旧版の途中データから不合格・別局面で再試験', async ({
   await page.goto('/history')
   await expect(page.getByText('初回 8%')).toBeVisible()
   await expect(page.getByText('再挑戦 100%')).toBeVisible()
+})
+
+test('初回の盤と実演ボタンはスクロール不要。実演は採点しない', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await page.goto('/')
+  await page.getByRole('link', { name: '最初の講義を始める' }).click()
+  await expect(page.locator('.board').first()).toBeInViewport({ ratio: 1 })
+  const start = page.getByRole('button', { name: '実演を見る' })
+  await expect(start).toBeInViewport({ ratio: 1 })
+  await start.click()
+  await page.getByText('一時停止', { exact: true }).click()
+  await play(page, 'e2', 'e4')
+  await expect(page.locator('.lessonText h2')).toContainText('e2 → e4')
+  await page.reload()
+  await expect(page.locator('.lessonText h2')).toContainText('e2 → e4')
+  await page.getByText('続きを再生').click()
+  await expect(page.getByText('もう一度見る', { exact: true })).toBeVisible()
+  await page.getByLabel('前の手', { exact: true }).click()
+  await page.getByText('演習へ進む').click()
+  await expect(page.getByText('応用実習へ')).toHaveCount(0)
+  await play(page, 'e2', 'e3')
+  await expect(page.getByRole('status')).toContainText('今の手は1マス')
+})
+
+test('第24講は王手になるルーク昇格も受け入れる', async ({ page }) => {
+  await page.goto('/lesson/24')
+  await page.getByText('演習へ進む').click()
+  for (const piece of ['ナイト', 'ルーク']) {
+    await play(page, 'c7', 'c8')
+    await page.getByRole('button', { name: piece, exact: true }).click()
+    await expect(page.getByRole('status')).toContainText(
+      piece === 'ナイト' ? '合法手' : 'ルークも',
+    )
+  }
+  await page.reload()
+  await expect(page.getByText('ルークの横の利きで王手です。')).toBeVisible()
 })

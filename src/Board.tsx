@@ -181,6 +181,7 @@ function Squares({
                   (m) => m.to === promotion && m.promotion === t,
                 )
                 if (move) onMove?.(move.san)
+                setFrom(null)
                 setPromotion(null)
               }}
             >

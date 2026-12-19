@@ -87,7 +87,7 @@ export function Workshop({
       <section className="panel">
         <p className="eyebrow">応用実習</p>
         <h2>{w.title}</h2>
-        <p>{w.prompt}</p>
+        <p>{w.prompt}</p>{!p.labSolved && <p className="cue">{game.turn()==="w"?"白":"黒"}の番です。盤上で一手指しましょう。相手の応手は自動で進みます。</p>}
         {!p.labSolved && next && (
           <button onClick={() => setHint(true)}>
             <Lightbulb /> ヒントを見る
@@ -297,7 +297,7 @@ function Reflection({ l, p }: { l: Lesson; p: Progress }) {
       <label>
         判断理由
         <textarea
-          maxLength={12000}
+          placeholder="例　相手の王手を防ぐために、この手を選びました。" maxLength={12000}
           value={note}
           onChange={(e) => setNote(e.target.value)}
         />

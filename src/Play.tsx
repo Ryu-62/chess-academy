@@ -221,7 +221,7 @@ export function Play() {
         <div>
           <p className="eyebrow">PLAY</p>
           <h1>CPU対局</h1>
-          <p>Stockfish と対局し、自分の棋譜から学びましょう。</p>
+          <p>手番と強さを選び「対局を始める」を押します。白ならあなたが先手です。</p>
         </div>
       </header>
       <div className="workbench">

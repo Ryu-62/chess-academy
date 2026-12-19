@@ -131,7 +131,7 @@ export function Analysis() {
         <div>
           <p className="eyebrow">ANALYSIS</p>
           <h1>棋譜分析</h1>
-          <p>局面を選び、Stockfish の候補手と自分の読みを比較します。</p>
+          <p>棋譜を読み込み、スライダーで手を選び「この局面を解析」を押します。</p>
         </div>
       </header>
       <div className="workbench">

@@ -140,7 +140,7 @@ export function ReviewPage() {
             />
           )}
           <div className="panel">
-            <h2>{r.note}</h2>
+            <h2>{r.note}</h2>{!r.choice && !r.written && <p className="cue">盤の駒を選び、移動先を押して解き直しましょう。</p>}
             <p role="status">{msg}</p>
             {r.lesson > 0 && (
               <Link to={'/lesson/' + r.lesson}>関連講義を読む →</Link>
@@ -228,7 +228,7 @@ export function History() {
         <div>
           <p className="eyebrow">LEARNING RECORD</p>
           <h1>学習記録</h1>
-          <p>このブラウザに保存された受講と対局の記録です。</p>
+          <p>受講履歴から講義に戻れます。記録の書き出しは設定から行えます。</p>
         </div>
       </header>
       <div className="stats">
@@ -366,7 +366,7 @@ export function Settings({
       <header className="pageHead">
         <div>
           <p className="eyebrow">PREFERENCES</p>
-          <h1>設定</h1>
+          <h1>設定</h1><p>学習記録はこの端末に保存されます。復元の前に現在の記録を書き出しましょう。</p>
         </div>
       </header>
       <div className="settings panel">

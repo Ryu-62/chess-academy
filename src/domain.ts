@@ -41,6 +41,7 @@ export const progressSchema = z.object({
   seminarDone: z.array(z.string()).max(12).optional(),
   questionOrder: z.boolean().optional(),
   basicMove: z.string().optional(),
+  demoPly: z.number().int().nonnegative().optional(),
   step: z.number().int().min(0).max(4),
   board: z.boolean(),
   answers: z.array(z.boolean()).max(13),
