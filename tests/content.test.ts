@@ -146,3 +146,22 @@ it('王手でも設問の駒・着地点を満たす必要がある',()=>{
  const s=seminars.find(s=>s.title==='色の違う標的')!
  expect(accepts(s.fen,'Bb2+',s.line[0],s.rule)).toBe(true)
 })
+
+it('第24講の解説演習で王手になる昇格をすべて認める', () => {
+  const s = seminars.find((item) => item.id === 24)!
+  const accepted = position(s.fen)
+    .moves()
+    .filter((san) => accepts(s.fen, san, s.line[0], s.rule))
+  expect(accepted.sort()).toEqual(['b8=Q+', 'b8=R+'])
+  for (const san of accepted)
+    expect(position(s.fen, [san]).moves().sort()).toEqual(['Kg7', 'Kh7'])
+})
+
+it('第46講では d5 を支える二つのポーンのうち e ポーンを指定する', () => {
+  const s = seminars.find((item) => item.id === 46)!
+  expect(s.task).toContain('e ポーン')
+  for (const san of ['e6', 'c6'] as const) {
+    expect(position(s.fen, [san]).attackers('d5', 'b')).toContain(san)
+    expect(accepts(s.fen, san, s.line[0], s.rule)).toBe(san === 'e6')
+  }
+})
