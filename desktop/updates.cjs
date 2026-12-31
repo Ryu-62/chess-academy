@@ -114,7 +114,7 @@ async function update({ current, key, temp, install, request, signal }) {
   }
 }
 
-async function check(app, win, log) {
+async function check(app, win, log, runUpdate = update) {
   let active = false
   const mark = () => {
     active = true
@@ -127,7 +127,7 @@ async function check(app, win, log) {
   const stop = () => controller.abort()
   app.once('before-quit', stop)
   try {
-    const version = await update({
+    const version = await runUpdate({
       current: app.getVersion(),
       key: await fs.readFile(path.join(__dirname, 'update.pub')),
       temp: app.getPath('temp'),
@@ -135,7 +135,7 @@ async function check(app, win, log) {
       install: (file) =>
         promisify(execFile)(file, ['/S'], { windowsHide: true }),
     })
-    if (!version || win.isDestroyed()) return
+    if (!version || controller.signal.aborted || win.isDestroyed()) return
     log('Installed ' + version)
     const execPath = path.join(
       path.dirname(process.execPath),
@@ -144,7 +144,7 @@ async function check(app, win, log) {
       'ChessAcademy.exe',
     )
     await fs.access(execPath)
-    if (win.isDestroyed()) return
+    if (controller.signal.aborted || win.isDestroyed()) return
     if (!active && wc.getURL() === 'academy://local/' && win.isFocused()) {
       app.relaunch({ execPath, args: [] })
       app.quit()

@@ -4,7 +4,8 @@ import crypto from 'node:crypto'
 import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
-import { update, payload, installer } from '../desktop/updates.cjs'
+import { EventEmitter } from 'node:events'
+import { check, update, payload, installer } from '../desktop/updates.cjs'
 const { privateKey, publicKey } = crypto.generateKeyPairSync('ed25519')
 const bytes = Buffer.from('fixture bytes only')
 const info = {
@@ -90,3 +91,65 @@ test('installer error', (t) =>
     }),
     /installer error/,
   ))
+
+for (const quitDuring of ['install', 'access', 'never']) {
+  test('startup update, quit during ' + quitDuring, async (t) => {
+    const events = []
+    const app = Object.assign(new EventEmitter(), {
+      getVersion: () => '0.9.9',
+      getPath: () => os.tmpdir(),
+      relaunch: () => events.push('relaunch'),
+      quit: () => events.push('quit'),
+    })
+    const win = {
+      isDestroyed: () => false,
+      isFocused: () => true,
+      webContents: Object.assign(new EventEmitter(), {
+        getURL: () => 'academy://local/',
+      }),
+    }
+    t.mock.method(fs, 'access', async () => {
+      if (quitDuring === 'access') app.emit('before-quit')
+    })
+    await check(app, win, (line) => {
+      if (!line.startsWith('Installed ')) events.push(line)
+    }, async ({ signal }) => {
+      if (quitDuring === 'install') {
+        app.emit('before-quit')
+        assert.ok(signal.aborted)
+      }
+      return info.version
+    })
+    assert.deepEqual(events, quitDuring === 'never' ? ['relaunch', 'quit'] : [])
+    assert.deepEqual(win.webContents.eventNames(), [])
+    assert.deepEqual(app.eventNames(), [])
+  })
+}
+
+for (const field of [{ size: info.size + 1 }, { sha256: '0'.repeat(64) }]) {
+  test('reject changed ' + Object.keys(field)[0] + ' before download', (t) =>
+    assert.rejects(
+      run(t, {
+        request: async (url) => {
+          assert.ok(url.pathname.endsWith('.json'))
+          return Response.json({ ...signed, ...field })
+        },
+      }),
+      /signature/,
+    ))
+}
+
+test('quit while receiving the final installer chunk', async (t) => {
+  const controller = new AbortController()
+  await assert.rejects(
+    run(t, {
+      signal: controller.signal,
+      request: async (url) => {
+        if (url.pathname.endsWith('.json')) return Response.json(signed)
+        controller.abort()
+        return new Response(bytes)
+      },
+    }),
+    { name: 'AbortError' },
+  )
+})
