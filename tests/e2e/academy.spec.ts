@@ -441,3 +441,16 @@ test('第24講は王手になるルーク昇格も受け入れる', async ({ pag
   await page.reload()
   await expect(page.getByText('ルークの横の利きで王手です。')).toBeVisible()
 })
+
+test('第24講の解説盤でルーク昇格の王手も正解になる', async ({ page }) => {
+  await page.goto('/lesson/24')
+  await page.getByRole('button', { name: /解説盤を開く/ }).click()
+  await page.getByRole('button', { name: '昇格を急ぐ前に' }).click()
+  const study = page.locator('.study')
+  await study.locator('[data-square="b7"]').click()
+  await study.locator('[data-square="b8"]').click()
+  await page.getByRole('button', { name: 'ルーク', exact: true }).click()
+  await expect(study).toContainText('b8=R+ は条件を満たしています')
+  await page.reload()
+  await expect(study).toContainText('演習済み 1 /')
+})
