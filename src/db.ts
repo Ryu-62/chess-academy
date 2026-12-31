@@ -86,7 +86,7 @@ export async function importData(raw: unknown) {
   ])
   const data = backupSchema.parse(raw)
   for (const p of data.progress) {
-    if (p.basicMove) position(lessons[p.id - 1].fen, [p.basicMove])
+    if (p.basicMove !== undefined) position(lessons[p.id - 1].fen, [p.basicMove])
     const lab = workshops[p.id - 1]
     const matches = lab.paths.filter((line) =>
       p.labMoves.every((m, i) => line[i] === m),

@@ -396,11 +396,21 @@ export function Settings({
                   return
                 try {
                   await importData(JSON.parse(await f.text()))
-                  setMsg('復元しました。')
                 } catch {
                   setMsg(
                     'ファイルを復元できませんでした。既存の記録は保持されています。',
                   )
+                  return
+                }
+                // Play saves a finished snapshot again if its game is missing.
+                // A live game belongs to this device and is outside the backup.
+                try {
+                  const match = localStorage.getItem('academy-match')
+                  if (match && JSON.parse(match)?.result)
+                    localStorage.removeItem('academy-match')
+                  setMsg('復元しました。')
+                } catch {
+                  setMsg('復元しましたが、端末に残った対局情報を確認できませんでした。')
                 }
               }}
             />
